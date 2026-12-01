@@ -4,14 +4,28 @@
             <font-awesome icon="plus" aria-hidden="true" /> Nova conversa
         </button>
 
+        <div class="ui-search" v-if="items.length > 5">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+            </svg>
+            <label for="assistant-conv-search" class="sr-only">Buscar nas conversas</label>
+            <input id="assistant-conv-search" type="search" v-model="query" placeholder="Buscar conversa" autocomplete="off" />
+        </div>
+
         <UtilsLoading :loading="loading" />
 
         <p class="conv-state fontsize-md cinza" v-if="!loading && !items.length" role="status">
             Nenhuma conversa ainda. Escreva sua primeira pergunta para começar.
         </p>
 
-        <ul class="conv-items" v-if="items.length" aria-label="Conversas com o assistente">
-            <li class="conv-row" v-for="c in items" :key="c.id">
+        <p class="conv-state fontsize-md cinza" v-else-if="!loading && !shown.length" role="status">
+            Nenhuma conversa encontrada.
+        </p>
+
+        <ul class="conv-items" v-if="shown.length" aria-label="Conversas com o assistente">
+            <li class="conv-row m-fade-up m-stagger" v-for="(c, i) in shown" :key="c.id" :style="{ '--i': Math.min(i, 7) }">
                 <button type="button" class="conv-item" :class="{ active: c.id === activeId }" :disabled="disabled"
                     :aria-current="c.id === activeId ? 'true' : 'false'" v-on:click="$emit('select', c.id)">
                     <span class="conv-top">
@@ -45,6 +59,16 @@ export default {
     },
     // "delete" só pede a exclusão: a confirmação com o usuário e a chamada ao core ficam na página/controlador.
     emits: ["select", "new", "delete"],
+    data() {
+        return { query: "" };
+    },
+    computed: {
+        shown() {
+            const q = this.query.trim().toLowerCase();
+            if (!q) return this.items;
+            return this.items.filter((c) => conversationLabel(c).toLowerCase().includes(q));
+        }
+    },
     methods: {
         label(c) { return conversationLabel(c); },
         when(c) { return formatListWhen(c.updatedAt || c.createdAt); },
@@ -60,8 +84,9 @@ export default {
 .conv-list {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--space-3);
     min-width: 0;
+    min-height: 0;
 }
 
 .conv-new {
@@ -70,6 +95,7 @@ export default {
 
 .conv-state {
     padding: var(--space-4);
+    text-align: center;
 }
 
 .conv-items {
@@ -79,35 +105,11 @@ export default {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
-    overflow-y: auto;
-    max-height: 480px;
 }
 
 .conv-row {
+    position: relative;
     display: flex;
-    align-items: stretch;
-    gap: var(--space-2);
-}
-
-.conv-delete {
-    transition: background-color var(--motion-fast) var(--ease-standard);
-    flex: none;
-    width: 44px;
-    min-height: 44px;
-    border: 1px solid var(--cinza-medio);
-    border-radius: var(--radius-md);
-    background: var(--branco);
-    color: var(--vermelho);
-    cursor: pointer;
-}
-
-.conv-delete:hover:not(:disabled) {
-    background: var(--amarelo-claro);
-}
-
-.conv-delete:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
 }
 
 .conv-item {
@@ -118,7 +120,7 @@ export default {
     flex-direction: column;
     gap: var(--space-1);
     text-align: left;
-    padding: var(--space-4);
+    padding: var(--space-3) calc(var(--space-4) + 36px) var(--space-3) var(--space-4);
     border: 1px solid var(--cinza-medio);
     border-radius: var(--radius-md);
     background: var(--branco);
@@ -126,9 +128,13 @@ export default {
     transition: background-color var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
 }
 
-.conv-item:hover:not(:disabled),
+.conv-item:hover:not(:disabled) {
+    background: var(--cinza-claro);
+}
+
 .conv-item.active {
-    background: var(--azul-claro);
+    border-color: var(--verde-escuro);
+    background: var(--verde-claro);
 }
 
 .conv-item:disabled {
@@ -144,15 +150,38 @@ export default {
 
 .conv-name {
     min-width: 0;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .conv-time {
     flex: none;
 }
-@media (max-width: 900px) {
-    .conv-items {
-        max-height: 220px;
-    }
+
+/* Apagar fica no canto do cartão: discreto até o foco/hover, mas sempre alcançável pelo teclado. */
+.conv-delete {
+    position: absolute;
+    right: var(--space-2);
+    bottom: var(--space-2);
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--cinza);
+    cursor: pointer;
+    transition: background-color var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
+}
+
+.conv-delete:hover:not(:disabled),
+.conv-delete:focus-visible {
+    background: var(--vermelho-claro-2);
+    color: var(--vermelho);
+}
+
+.conv-delete:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 </style>

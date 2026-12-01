@@ -59,10 +59,26 @@ export default {
 
 <style scoped>
 .assistant-layout {
+    --chat-height: calc(100vh - 270px);
     display: grid;
-    grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
-    gap: var(--space-6);
-    align-items: start;
+    grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: stretch;
+}
+
+/* Histórico em cartão com rolagem própria, na mesma altura do chat. */
+.assistant-side {
+    min-width: 0;
+}
+
+.side-body {
+    height: var(--chat-height);
+    min-height: 480px;
+    padding: var(--space-4);
+    overflow-y: auto;
+    border: 1px solid var(--cinza-medio);
+    border-radius: var(--radius-lg);
+    background: var(--branco);
 }
 
 .side-toggle {
@@ -71,6 +87,7 @@ export default {
 
 @media (max-width: 900px) {
     .assistant-layout {
+        --chat-height-mobile: calc(100vh - 250px);
         grid-template-columns: minmax(0, 1fr);
     }
 
@@ -98,6 +115,9 @@ export default {
 
     .side-body {
         display: none;
+        height: auto;
+        min-height: 0;
+        max-height: 50vh;
         margin-top: var(--space-3);
     }
 

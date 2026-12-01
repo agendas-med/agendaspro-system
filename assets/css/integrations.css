@@ -117,3 +117,92 @@
         color: var(--cinza);
     }
 }
+
+/* Cartão de conexão (Instagram / Google Agenda): marca, estado e pontos do que a integração faz. */
+.int-card.is-connected {
+    border-left: 5px solid var(--verde-escuro);
+}
+
+.int-card.is-warn {
+    border-left: 5px solid var(--amarelo);
+}
+
+.int-card.is-error {
+    border-left: 5px solid var(--vermelho);
+}
+
+.int-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+.int-logo {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-md);
+    font-size: 22px;
+    color: #fff;
+}
+
+.int-logo-ig {
+    background: linear-gradient(45deg, #f58529, #dd2a7b 55%, #8134af);
+}
+
+.int-logo-google {
+    background: #fff;
+    color: #4285f4;
+    border: 1px solid var(--cinza-medio);
+}
+
+.int-head-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+    flex: 1;
+}
+
+.int-head-text h2 {
+    margin: 0;
+}
+
+.int-premium {
+    flex: none;
+    padding: 2px var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--amarelo-claro);
+    border: 1px solid var(--amarelo);
+    color: var(--preto);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.int-points {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+}
+
+.int-points li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+}
+
+.int-points li::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-top: 0.55em;
+    border-radius: var(--radius-full);
+    background: var(--verde-escuro);
+}

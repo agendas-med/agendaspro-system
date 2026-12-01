@@ -1,10 +1,12 @@
 <template>
-    <section class="ui-card int-card" aria-labelledby="gc-conn-title">
-        <header class="ui-card-header">
-            <h2 class="fontsize-md-bold preto" id="gc-conn-title">
-                <font-awesome :icon="['fab', 'google']" aria-hidden="true" /> Conta do Google
-            </h2>
-            <span class="tag" :class="tagClass" role="status">{{ label }}</span>
+    <section class="ui-card int-card" :class="cardClass" aria-labelledby="gc-conn-title">
+        <header class="int-head">
+            <span class="int-logo int-logo-google" aria-hidden="true"><font-awesome :icon="['fab', 'google']" /></span>
+            <div class="int-head-text">
+                <h2 class="fontsize-md-bold preto" id="gc-conn-title">Conta do Google</h2>
+                <span class="ui-status fontsize-sm" :class="tone" role="status">{{ label }}</span>
+            </div>
+            <span class="int-premium" title="Recurso do plano Premium">Premium</span>
         </header>
 
         <p class="fontsize-md cinza" role="status" v-if="view === 'loading'">Verificando a conexão…</p>
@@ -21,10 +23,11 @@
         </p>
 
         <template v-else-if="view === 'disconnected' || view === 'connecting'">
-            <p class="fontsize-md cinza">
-                Envie os agendamentos para o Google Agenda dos profissionais e leia os horários ocupados de lá para que ninguém
-                seja agendado em cima de um compromisso pessoal. Você escolhe quais calendários participam.
-            </p>
+            <ul class="int-points fontsize-md">
+                <li>Os agendamentos vão para o Google Agenda dos profissionais.</li>
+                <li>Os horários ocupados de lá são lidos, para ninguém ser agendado em cima de um compromisso pessoal.</li>
+                <li>Você escolhe quais calendários participam.</li>
+            </ul>
             <IntegrationsUpgradeCta v-if="state.premium === false" title="Google Agenda no plano Premium"
                 text="A sincronização com o Google Agenda faz parte do plano Premium." />
             <template v-else>
@@ -86,10 +89,17 @@ export default {
         errorMessage() { return this.state.account ? lastErrorMessage(this.state.account.lastErrorCode) : ''; },
         latencyNote() { return PUSH_LATENCY_NOTE; },
         cooldown() { return this.state.syncCooldownUntil > Date.now(); },
-        tagClass() {
-            if (this.view === 'connected') return 'green';
-            if (this.view === 'error') return 'red';
-            if (this.view === 'reauth_required') return 'yellow';
+        tone() {
+            if (this.view === 'connected') return 'tone-green';
+            if (this.view === 'error') return 'tone-red';
+            if (this.view === 'reauth_required') return 'tone-yellow';
+            return '';
+        },
+        cardClass() {
+            if (this.state.premium === false && this.view === 'connected') return 'is-warn';
+            if (this.view === 'connected') return 'is-connected';
+            if (this.view === 'error') return 'is-error';
+            if (this.view === 'reauth_required') return 'is-warn';
             return '';
         }
     }

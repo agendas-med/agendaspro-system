@@ -11,7 +11,14 @@
                 :current-user-id="$global.user.id" :company-name="$global.company.name" @back="selectedId = null"
                 @updated="onThreadUpdated" @not-found="onNotFound" />
             <div class="inbox-placeholder fontsize-md cinza" v-else role="status">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
+                </svg>
                 <p>Selecione uma conversa para ver as mensagens e responder.</p>
+                <p class="fontsize-sm" v-if="waitingCount > 0">
+                    <strong>{{ waitingCount }}</strong> {{ waitingCount === 1 ? "cliente aguarda" : "clientes aguardam" }} um atendente.
+                </p>
             </div>
         </div>
     </section>
@@ -44,6 +51,10 @@ export default {
         // "Aguardando", "assumidas" e "opt-out" não existem no servidor: refinadas aqui.
         visibleItems() {
             return filterConversations(this.loaded, this.filter);
+        },
+        waitingCount() {
+            const summary = this.$whatsappBadge && this.$whatsappBadge.state ? this.$whatsappBadge.state.summary : null;
+            return summary ? summary.waiting : 0;
         }
     },
     mounted() {
@@ -158,14 +169,23 @@ export default {
 
 <style scoped>
 .inbox {
+    --inbox-height: calc(100vh - 270px);
     display: grid;
-    grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
-    gap: var(--space-6);
-    align-items: start;
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: stretch;
 }
 
+/* Lista em cartão com rolagem própria: a conversa ao lado não se mexe quando a lista cresce. */
 .inbox-list {
     min-width: 0;
+    height: var(--inbox-height);
+    min-height: 480px;
+    padding: var(--space-4);
+    overflow-y: auto;
+    border: 1px solid var(--cinza-medio);
+    border-radius: var(--radius-lg);
+    background: var(--branco);
 }
 
 .inbox-thread {
@@ -174,9 +194,12 @@ export default {
 
 .inbox-placeholder {
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 320px;
+    gap: var(--space-3);
+    height: var(--inbox-height);
+    min-height: 480px;
     padding: var(--space-6);
     border: 1px dashed var(--cinza-medio);
     border-radius: var(--radius-lg);
@@ -185,7 +208,17 @@ export default {
 
 @media (max-width: 900px) {
     .inbox {
+        --inbox-height: calc(100vh - 250px);
+        --inbox-height-mobile: calc(100vh - 250px);
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .inbox-list {
+        height: auto;
+        min-height: 0;
+        max-height: none;
+        overflow: visible;
+        padding: var(--space-3);
     }
 
     /* No celular: ou a lista, ou a conversa. */

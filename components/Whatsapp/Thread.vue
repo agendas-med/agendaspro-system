@@ -10,15 +10,22 @@
         <template v-if="conv && !loading && !loadError">
             <!-- Cabeçalho -->
             <header class="thread-header">
-                <button type="button" class="btn btn-cinza thread-back" v-on:click="$emit('back')" aria-label="Voltar para a lista de conversas">
-                    <font-awesome icon="angle-left" aria-hidden="true" /> Voltar
+                <button type="button" class="thread-back" v-on:click="$emit('back')" aria-label="Voltar para a lista de conversas">
+                    <font-awesome icon="angle-left" aria-hidden="true" />
                 </button>
+                <span class="ui-initials" :class="tone" aria-hidden="true">{{ initials }}</span>
                 <div class="thread-title">
                     <h2 class="fontsize-md-bold preto">{{ conv.name }}</h2>
                     <p class="fontsize-sm cinza" v-if="conv.hasName">{{ conv.phoneLabel }}</p>
-                    <p class="fontsize-sm cinza">{{ assignment }}</p>
                 </div>
                 <span class="tag" :class="tag.tone">{{ tag.label }}</span>
+            </header>
+
+            <!-- Quem está atendendo e a ação principal -->
+            <div class="thread-mode" :class="'mode-' + conv.category">
+                <p class="thread-mode-text fontsize-sm">
+                    <strong>{{ modeTitle }}.</strong>{{ " " }}<span class="cinza">{{ modeHint }}</span>
+                </p>
                 <div class="thread-actions">
                     <button type="button" class="btn btn-primary" :class="{ 'btn-loading': acting }"
                         :disabled="acting" v-if="!assumedByMe" v-on:click="assume()">
@@ -29,7 +36,7 @@
                         Devolver ao bot
                     </button>
                 </div>
-            </header>
+            </div>
 
             <!-- Mensagens -->
             <div class="thread-messages" ref="scroller" role="log" aria-live="polite" aria-relevant="additions"
@@ -42,16 +49,21 @@
                 <p class="thread-empty fontsize-md cinza" v-if="!messages.length">Nenhuma mensagem nesta conversa.</p>
 
                 <ul class="msg-list">
-                    <li v-for="m in messages" :key="m.id" class="msg m-fade-up" :class="[m.direction, 'author-' + m.author]">
-                        <p class="msg-author fontsize-sm cinza">{{ authorLabel(m) }}</p>
-                        <p class="msg-body">{{ text(m) }}</p>
-                        <p class="msg-meta fontsize-sm cinza">
-                            <span v-if="m.templateName">Modelo {{ m.templateName }} · </span>
-                            <time>{{ time(m) }}</time>
-                            <span v-if="m.direction === 'out' && statusLabel(m)"> · {{ statusLabel(m) }}</span>
-                            <span v-if="m.status === 'failed' && m.errorCode" class="vermelho"> ({{ m.errorCode }})</span>
-                        </p>
-                    </li>
+                    <template v-for="row in rows" :key="row.key">
+                        <li v-if="row.type === 'day'" class="day-sep fontsize-sm cinza" role="separator">
+                            <span>{{ row.label }}</span>
+                        </li>
+                        <li v-else class="msg m-fade-up" :class="[row.message.direction, 'author-' + row.message.author]">
+                            <p class="msg-author fontsize-sm cinza" v-if="row.showAuthor">{{ authorLabel(row.message) }}</p>
+                            <p class="msg-body">{{ text(row.message) }}</p>
+                            <p class="msg-meta fontsize-sm cinza">
+                                <span v-if="row.message.templateName">Modelo {{ row.message.templateName }} · </span>
+                                <time>{{ time(row.message) }}</time>
+                                <span v-if="row.message.direction === 'out' && statusLabel(row.message)"> · {{ statusLabel(row.message) }}</span>
+                                <span v-if="row.message.status === 'failed' && row.message.errorCode" class="vermelho"> ({{ row.message.errorCode }})</span>
+                            </p>
+                        </li>
+                    </template>
                 </ul>
             </div>
 
@@ -80,14 +92,17 @@
 
                     <form class="composer" v-else novalidate v-on:submit.prevent="sendText()">
                         <label for="wa-composer" class="sr-only">Escreva uma mensagem</label>
-                        <textarea id="wa-composer" ref="composer" v-model="draft" rows="2" maxlength="4096"
+                        <textarea id="wa-composer" ref="composer" v-model="draft" rows="1" maxlength="4096"
                             placeholder="Escreva uma mensagem…" title="Enter envia; Shift+Enter quebra a linha"
-                            :disabled="sending" v-on:keydown.enter.exact.prevent="sendText()"></textarea>
+                            :disabled="sending" v-on:input="autoGrow" v-on:keydown.enter.exact="onEnter"></textarea>
                         <button type="submit" class="btn btn-primary composer-send" :class="{ 'btn-loading': sending }"
                             :disabled="sending || !draft.trim()" aria-label="Enviar mensagem">
-                            <font-awesome icon="paper-plane" aria-hidden="true" /> Enviar
+                            <font-awesome icon="paper-plane" aria-hidden="true" /> <span class="composer-send-label">Enviar</span>
                         </button>
                     </form>
+                    <p class="fontsize-sm" :class="draft.length >= 4096 ? 'vermelho' : 'cinza'" v-if="draft.length >= 3600">
+                        {{ draft.length }} / 4096 caracteres
+                    </p>
                     <p class="fontsize-sm cinza" v-if="!conv.windowOpen && !showTemplates">
                         <button type="button" class="link-button" v-on:click="openTemplates()">Enviar um modelo aprovado</button>
                     </p>
@@ -104,6 +119,8 @@ import {
     normalizeConversation, normalizeMessage, normalizeMessages, normalizeTemplates, oldestMessageId, selectableTemplates
 } from '../../utils/whatsapp.js';
 import { unwrap } from '../../utils/payloads.js';
+import { buildChatRows } from '../../utils/chatRows.js';
+import { initialsOf, toneOfCategory } from '../../utils/initials.js';
 
 // Conversa aberta: histórico, atualização leve (refresh() chamado pela página), assumir/devolver e envio.
 // Todo texto vindo de clientes/mensagens é renderizado por interpolação (nunca como HTML).
@@ -144,6 +161,32 @@ export default {
         },
         assignment() {
             return assignmentLabel(this.conv, this.currentUserId);
+        },
+        initials() {
+            return initialsOf(this.conv.hasName ? this.conv.name : "");
+        },
+        tone() {
+            return toneOfCategory(this.conv.category);
+        },
+        rows() {
+            return buildChatRows(this.messages);
+        },
+        // Faixa de modo: quem responde agora e o que fazer.
+        modeTitle() {
+            switch (this.conv.category) {
+                case "waiting": return "Aguardando atendente";
+                case "assumed": return this.assumedByMe ? "Você está atendendo" : "Em atendimento";
+                case "optout": return "Cliente em opt-out";
+                default: return "Bot respondendo";
+            }
+        },
+        modeHint() {
+            switch (this.conv.category) {
+                case "waiting": return "O cliente pediu uma pessoa. Assuma para responder.";
+                case "assumed": return this.assignment + ". O bot não responde enquanto isso.";
+                case "optout": return "Envio bloqueado: o cliente pediu para não receber mensagens.";
+                default: return "Assuma a conversa se quiser responder você mesmo.";
+            }
         },
         assumedByMe() {
             return this.conv.mode === "human" && this.conv.assignedUserId === Number(this.currentUserId);
@@ -271,6 +314,18 @@ export default {
                 if (token === this.token) this.loadingOlder = false;
             }
         },
+        // Enter envia (Shift+Enter quebra linha); durante a composição de IME o Enter só confirma o texto.
+        onEnter(event) {
+            if (event.isComposing || event.keyCode === 229) return;
+            event.preventDefault();
+            this.sendText();
+        },
+        autoGrow() {
+            const el = this.$refs.composer;
+            if (!el) return;
+            el.style.height = "auto";
+            el.style.height = Math.min(el.scrollHeight, 160) + "px";
+        },
         scrollToBottom() {
             const el = this.$refs.scroller;
             if (el) el.scrollTop = el.scrollHeight;
@@ -348,7 +403,10 @@ export default {
                 if (token !== this.token) return;
                 const sent = normalizeMessage(unwrap(res));
                 if (sent.id != null) this.messages = mergeMessages(this.messages, [sent]);
-                if (mode === "text") this.draft = "";
+                if (mode === "text") {
+                    this.draft = "";
+                    this.$nextTick(() => this.autoGrow());
+                }
                 this.$nextTick(() => this.scrollToBottom());
                 this.sending = false;
                 await this.refresh();
@@ -407,9 +465,10 @@ export default {
     min-width: 0;
     border: 1px solid var(--cinza-medio);
     border-radius: var(--radius-lg);
+    background: var(--branco);
     overflow: hidden;
-    min-height: 520px;
-    max-height: calc(100vh - 220px);
+    height: var(--inbox-height, calc(100vh - 260px));
+    min-height: 480px;
 }
 
 .thread-state {
@@ -427,17 +486,70 @@ export default {
 
 .thread-header {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-4);
-    padding: var(--space-5);
+    padding: var(--space-4) var(--space-5);
     border-bottom: 1px solid var(--cinza-medio);
 }
 
 .thread-title {
-    flex: 1 1 200px;
+    flex: 1 1 auto;
     min-width: 0;
     overflow-wrap: anywhere;
+}
+
+.thread-title h2 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.thread-back {
+    display: none;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin-left: calc(var(--space-2) * -1);
+    border: 0;
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: var(--preto);
+    cursor: pointer;
+}
+
+.thread-back:hover {
+    background: var(--cinza-claro);
+}
+
+/* Faixa de modo: quem responde agora. */
+.thread-mode {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3) var(--space-4);
+    padding: var(--space-3) var(--space-5);
+    border-bottom: 1px solid var(--cinza-medio);
+    background: var(--cinza-claro);
+}
+
+.thread-mode.mode-waiting {
+    background: var(--amarelo-claro);
+}
+
+.thread-mode.mode-assumed {
+    background: var(--verde-claro);
+}
+
+.thread-mode.mode-optout {
+    background: var(--vermelho-claro-2);
+}
+
+.thread-mode-text {
+    flex: 1 1 260px;
+    min-width: 0;
 }
 
 .thread-actions {
@@ -446,18 +558,14 @@ export default {
     gap: var(--space-3);
 }
 
-.thread-actions .btn,
-.thread-back {
+.thread-actions .btn {
     width: auto;
     max-width: none;
 }
 
-.thread-back {
-    display: none;
-}
-
 .thread-messages {
     flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
     padding: var(--space-5);
     background: var(--cinza-claro);
@@ -480,12 +588,27 @@ export default {
     padding: 0;
     display: flex;
     flex-direction: column;
+    gap: var(--space-2);
+}
+
+.day-sep {
+    display: flex;
+    align-items: center;
     gap: var(--space-4);
+    margin: var(--space-3) 0;
+}
+
+.day-sep::before,
+.day-sep::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--cinza-medio);
 }
 
 .msg {
     max-width: 78%;
-    padding: var(--space-4);
+    padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-md);
     background: var(--branco);
     border: 1px solid var(--cinza-medio);
@@ -495,10 +618,19 @@ export default {
 .msg.out {
     align-self: flex-end;
     background: var(--azul-claro);
+    border-color: transparent;
 }
 
 .msg.author-bot {
     background: var(--cinza-medio);
+    border-color: transparent;
+}
+
+.msg.author-system {
+    align-self: center;
+    background: transparent;
+    border-style: dashed;
+    text-align: center;
 }
 
 .msg-body {
@@ -506,11 +638,16 @@ export default {
     overflow-wrap: anywhere;
 }
 
+.msg-meta {
+    margin-top: var(--space-1);
+    text-align: right;
+}
+
 .thread-footer {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
-    padding: var(--space-5);
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-5);
     border-top: 1px solid var(--cinza-medio);
 }
 
@@ -538,21 +675,24 @@ export default {
 
 .composer {
     display: flex;
-    gap: var(--space-4);
+    gap: var(--space-3);
     align-items: flex-end;
 }
 
 .composer textarea {
     flex: 1 1 auto;
     min-width: 0;
-    resize: vertical;
-    min-height: 56px;
+    resize: none;
+    min-height: 44px;
+    max-height: 160px;
+    line-height: 1.4;
 }
 
 .composer-send {
     width: auto;
     max-width: none;
     flex: none;
+    height: 44px;
 }
 
 .link-button {
@@ -568,26 +708,30 @@ export default {
     color: var(--vermelho);
 }
 
-.sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-}
-
 @media (max-width: 900px) {
     .thread {
-        max-height: none;
+        height: var(--inbox-height-mobile, calc(100vh - 230px));
+        min-height: 420px;
     }
 
     .thread-back {
         display: inline-flex;
     }
 
+    .thread-header,
+    .thread-mode,
+    .thread-messages,
+    .thread-footer {
+        padding-left: var(--space-4);
+        padding-right: var(--space-4);
+    }
+
     .msg {
         max-width: 92%;
+    }
+
+    .composer-send-label {
+        display: none;
     }
 }
 </style>

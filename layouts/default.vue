@@ -36,6 +36,7 @@
             </div>
             <slot></slot>
         </div>
+        <AssistantFloating :suspended="isResponsive && sidebarOpen" />
     </div>
 </template>
 <script>
@@ -142,6 +143,8 @@ export default {
     top: 60px;
     left: 300px;
     padding: var(--space-6);
+    /* Folga no fim para o botão flutuante do assistente não cobrir o último conteúdo. */
+    padding-bottom: calc(var(--space-6) + 72px);
     overflow-y: auto;
 }
 

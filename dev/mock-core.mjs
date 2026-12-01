@@ -603,6 +603,17 @@ const server = http.createServer(async (req, res) => {
   if (p.startsWith('/assistant')) return handleAssistant(req, res, url, body);
   if (p.startsWith('/integrations/instagram')) return handleInstagram(req, res, url, body);
   if (p.startsWith('/integrations/google-calendar')) return handleGoogle(req, res, url, body);
+  // Relatórios (mesmo formato do core: Chart.js). ?empty=1 no core falso não existe; EMPTY zera tudo.
+  if ((p === '/reports/appointments' || p === '/reports/invoicing') && req.method === 'POST') {
+    const money = p === '/reports/invoicing';
+    const weekly = body.type === 'semanal';
+    const labels = weekly ? ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'] : ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+    const base = money ? [1820, 2340.5, 1980, 2710, 3120, 2890.9, 3340, 3010, 3555, 3890, 4120, 0] : [34, 41, 38, 52, 60, 55, 63, 58, 66, 71, 75, 0];
+    const week = [6, 9, 7, 12, 14, 18, 0].map((n) => (money ? n * 85 : n));
+    const data = EMPTY ? labels.map(() => 0) : weekly ? week : base;
+    const returnObj = { labels, datasets: [{ label: money ? 'Faturamento' : 'Agendamentos', data, borderColor: '#2f7d4f', backgroundColor: money ? '#2f7d4f' : 'rgba(47,125,79,0.15)', fill: !money, tension: 0.3 }] };
+    return send(res, 200, { returnObj });
+  }
   if (p === '/professionals') return send(res, 200, { data: professionals });
   if (p === '/time-blocks' && req.method === 'GET') return send(res, 200, { data: timeBlocks() });
   const del = p.match(/^\/time-blocks\/(\d+)$/);

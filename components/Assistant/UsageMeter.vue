@@ -1,7 +1,10 @@
 <template>
-    <div class="usage" role="group" aria-label="Uso mensal do assistente">
+    <div class="usage" :class="{ 'is-compact': compact }" role="group" aria-label="Uso mensal do assistente">
         <template v-if="usage && usage.known">
-            <p class="fontsize-sm">
+            <p class="fontsize-sm" v-if="compact">
+                <strong>{{ usage.used }}/{{ usage.limit }}</strong> <span class="cinza">interações no mês</span>
+            </p>
+            <p class="fontsize-sm" v-else>
                 <strong>{{ usage.used }}</strong> de <strong>{{ usage.limit }}</strong> interações usadas neste mês
                 <span class="cinza" v-if="planName">(plano {{ planName }})</span>
             </p>
@@ -18,14 +21,14 @@
         </template>
         <p class="fontsize-sm" v-else-if="usage && usage.unlimited">
             <strong>{{ usage.used }}</strong> interações neste mês, sem limite
-            <span class="cinza" v-if="planName">(plano {{ planName }})</span>
+            <span class="cinza" v-if="planName && !compact">(plano {{ planName }})</span>
         </p>
         <p class="fontsize-sm cinza" v-else>O uso do mês não está disponível agora.</p>
 
-        <p class="fontsize-sm cinza" v-if="plan && plan.aiAvailable === false">
+        <p class="fontsize-sm cinza" v-if="!compact && plan && plan.aiAvailable === false">
             <font-awesome icon="triangle-exclamation" aria-hidden="true" /> A IA está indisponível no momento: as respostas podem vir de um modo simplificado.
         </p>
-        <p class="fontsize-sm cinza" v-if="actionsNote">
+        <p class="fontsize-sm cinza" v-if="!compact && actionsNote">
             <font-awesome icon="lock" aria-hidden="true" /> {{ actionsNote }}
         </p>
     </div>
@@ -38,7 +41,9 @@ import { actionsReasonLabel } from '../../utils/assistant.js';
 export default {
     props: {
         usage: { type: Object, default: null },
-        plan: { type: Object, default: null }
+        plan: { type: Object, default: null },
+        // Painel flutuante: uma linha e a barra; os avisos longos ficam na tela cheia.
+        compact: { type: Boolean, default: false }
     },
     computed: {
         planName() {
@@ -58,6 +63,10 @@ export default {
     display: flex;
     flex-direction: column;
     gap: var(--space-2);
+}
+
+.usage.is-compact {
+    gap: var(--space-1);
 }
 
 .usage-bar {

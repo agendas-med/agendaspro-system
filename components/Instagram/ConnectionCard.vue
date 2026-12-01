@@ -1,10 +1,11 @@
 <template>
-    <section class="ui-card int-card" aria-labelledby="ig-conn-title">
-        <header class="ui-card-header">
-            <h2 class="fontsize-md-bold preto" id="ig-conn-title">
-                <font-awesome :icon="['fab', 'instagram']" aria-hidden="true" /> Conta do Instagram
-            </h2>
-            <span class="tag" :class="tagClass" role="status">{{ label }}</span>
+    <section class="ui-card int-card" :class="cardClass" aria-labelledby="ig-conn-title">
+        <header class="int-head">
+            <span class="int-logo int-logo-ig" aria-hidden="true"><font-awesome :icon="['fab', 'instagram']" /></span>
+            <div class="int-head-text">
+                <h2 class="fontsize-md-bold preto" id="ig-conn-title">Conta do Instagram</h2>
+                <span class="ui-status fontsize-sm" :class="tone" role="status">{{ label }}</span>
+            </div>
         </header>
 
         <p class="fontsize-md cinza" role="status" v-if="view === 'loading'">Verificando a conexão…</p>
@@ -21,11 +22,12 @@
         </p>
 
         <template v-else-if="view === 'disconnected' || view === 'connecting'">
-            <p class="fontsize-md cinza">
-                Conecte a conta profissional (comercial ou criador) do Instagram da empresa para acompanhar seguidores,
-                publicações recentes e, no plano Premium, métricas e conversão em agendamentos. O AgendasPRO só lê dados;
-                nunca publica nem envia mensagens por você.
-            </p>
+            <p class="fontsize-md cinza">Conecte a conta profissional (comercial ou criador) do Instagram da empresa.</p>
+            <ul class="int-points fontsize-md">
+                <li>Acompanhe seguidores e publicações recentes.</li>
+                <li>No plano Premium: métricas e conversão em agendamentos.</li>
+                <li>Somente leitura: o AgendasPRO nunca publica nem envia mensagens por você.</li>
+            </ul>
             <div class="int-actions" v-if="isAdmin">
                 <button type="button" class="btn btn-primary" :class="{ 'btn-loading': view === 'connecting' }"
                     :disabled="view === 'connecting'" v-on:click="connect()">
@@ -71,10 +73,16 @@ export default {
         view() { return this.$instagram.view(); },
         label() { return CONNECTION_LABELS[this.view] || ""; },
         isAdmin() { return this.$myFunctions.hasPermission(this); },
-        tagClass() {
-            if (this.view === 'connected') return 'green';
-            if (this.view === 'error') return 'red';
-            if (this.view === 'reauth_required') return 'yellow';
+        tone() {
+            if (this.view === 'connected') return 'tone-green';
+            if (this.view === 'error') return 'tone-red';
+            if (this.view === 'reauth_required') return 'tone-yellow';
+            return '';
+        },
+        cardClass() {
+            if (this.view === 'connected') return 'is-connected';
+            if (this.view === 'error') return 'is-error';
+            if (this.view === 'reauth_required') return 'is-warn';
             return '';
         }
     },
