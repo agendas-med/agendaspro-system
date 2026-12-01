@@ -27,6 +27,12 @@ export default defineNuxtConfig({
       },
       meta: [
         { name: 'robots', content: 'noindex, nofollow' },
+        { name: 'theme-color', content: '#64b451' },
+      ],
+      link: [
+        { rel: 'icon', href: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+        { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32.png' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
       ],
     },
   },

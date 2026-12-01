@@ -392,18 +392,16 @@ input[type="radio"]:checked {
 }
 
 input[type="checkbox"]:checked::after {
-  content: "\f00c"; /* Código unicode do ícone de check */
-  font-family: "Font Awesome 6 Free"; /* Especifica a fonte do Font Awesome */
-  font-weight: 900; /* Necessário para o estilo "solid" do Font Awesome */
-  color: white;
+  /* Marca desenhada em CSS: o painel não carrega a fonte do Font Awesome (só os SVGs), então o glifo virava um quadrado. */
+  content: "";
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  left: 6px;
+  top: 2px;
+  width: 6px;
+  height: 11px;
+  border: solid var(--branco);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
 }
 
 input[type="radio"]:checked::after {

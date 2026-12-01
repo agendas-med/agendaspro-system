@@ -2,7 +2,10 @@
     <div class="authentication-page">
         <div class="flex items-center background-detail">
             <div class="authentication-container">
-                <slot></slot>
+                <div class="authentication-content">
+                    <img class="authentication-logo" src="../assets/img/agendaspro-logo.png" alt="AgendasPro">
+                    <slot></slot>
+                </div>
             </div>
             <img src="../assets/img/system-print.png" alt="Systema AgendasPro">
             <MiscFooterData />
@@ -59,6 +62,17 @@ export default {
         left: 9vw;
         overflow-y: auto;
         padding: 0 var(--space-2);
+    }
+
+    .authentication-content {
+        width: 100%;
+    }
+
+    .authentication-logo {
+        display: block;
+        width: 180px;
+        height: auto;
+        margin-bottom: var(--space-10);
     }
 
     .authentication-page-internal {

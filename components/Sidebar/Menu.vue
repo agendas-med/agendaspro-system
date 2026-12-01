@@ -20,6 +20,6 @@ export default {
 
 .brand img {
     margin-left: var(--space-6);
-    width: 160px;
+    width: 150px;
 }
 </style>
